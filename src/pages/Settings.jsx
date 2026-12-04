@@ -86,6 +86,7 @@ const Settings = () => {
     const [brochurePopUpDelay, setBrochurePopUpDelay] = useState(7);
     const [showGovtPmsScheme, setShowGovtPmsScheme] = useState(true);
     const [requireOtpForVisitorRegistration, setRequireOtpForVisitorRegistration] = useState(true);
+    const [otpMaxAttempts, setOtpMaxAttempts] = useState(5);
 
     // Email addresses state
     const [emails, setEmails] = useState([
@@ -164,6 +165,7 @@ const Settings = () => {
                     fullPaymentDiscount: sDisc, availableTdsRates: sTds, authorizedSignature, companyStamp,
                     showBrochurePopUp: sShowPopUp, brochurePopUpDelay: sPopUpDelay, showGovtPmsScheme: sShowPms,
                     requireOtpForVisitorRegistration: sRequireOtp,
+                    otpMaxAttempts: sOtpMaxAttempts,
                     downloadBrochurePdf
                 } = res.data.data;
 
@@ -171,6 +173,7 @@ const Settings = () => {
                 if (sPopUpDelay !== undefined) setBrochurePopUpDelay(sPopUpDelay);
                 if (sShowPms !== undefined) setShowGovtPmsScheme(sShowPms);
                 if (sRequireOtp !== undefined) setRequireOtpForVisitorRegistration(sRequireOtp);
+                if (sOtpMaxAttempts !== undefined) setOtpMaxAttempts(sOtpMaxAttempts);
 
                 if (logo) {
                     setLogoPreview(`${SERVER_URL}${logo}`);
@@ -335,6 +338,7 @@ const Settings = () => {
             formData.append('brochurePopUpDelay', brochurePopUpDelay);
             formData.append('showGovtPmsScheme', showGovtPmsScheme);
             formData.append('requireOtpForVisitorRegistration', requireOtpForVisitorRegistration);
+            formData.append('otpMaxAttempts', Math.max(1, parseInt(otpMaxAttempts, 10) || 5));
 
             const msmeLogosData = msmeLogos.map(({ id, preview, ...rest }) => rest);
             formData.append('msmeLogos', JSON.stringify(msmeLogosData));
@@ -1275,6 +1279,21 @@ const Settings = () => {
                                     />
                                     <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#23471d]"></div>
                                 </label>
+                            </div>
+
+                            {/* Registration OTP Rate Limit Attempts */}
+                            <div className="flex items-center justify-between gap-4 p-3 bg-gray-50 rounded-lg border border-gray-100 mt-4">
+                                <div>
+                                    <h3 className="text-xs font-bold text-gray-700 uppercase tracking-wider">OTP Max Attempts (1 Hr Block)</h3>
+                                    <p className="text-[10px] text-gray-500 mt-0.5 uppercase">Block registration OTP sending for 1 hour after this many attempts per IP or phone</p>
+                                </div>
+                                <input
+                                    type="number"
+                                    min="1"
+                                    value={otpMaxAttempts}
+                                    onChange={(e) => setOtpMaxAttempts(Math.max(1, parseInt(e.target.value, 10) || 1))}
+                                    className="w-20 px-3 py-1.5 text-sm font-semibold text-gray-800 bg-white border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#23471d]"
+                                />
                             </div>
                         </div>
                     </div>
