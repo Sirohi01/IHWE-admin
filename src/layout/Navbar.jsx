@@ -332,10 +332,13 @@ export default function Navbar({ sidebarMenu, sidebarOpen, mobileMenuOpen, setMo
     const adminInfo2 = JSON.parse(localStorage.getItem("adminInfo") || sessionStorage.getItem("adminInfo") || "{}");
     const adminId = adminInfo2._id || adminInfo2.id || "admin";
     const adminName2 = adminInfo2.fullName || adminInfo2.username || "Admin";
-    const adminRole2 = adminInfo2.role || "";
+    const token2 = localStorage.getItem("adminToken") || sessionStorage.getItem("adminToken") || "";
 
-    fetch(`${SERVER_URL}/api/chat/rooms?adminUsername=${encodeURIComponent(adminName2)}&adminRole=${encodeURIComponent(adminRole2)}`, {
-      headers: { "ngrok-skip-browser-warning": "true" },
+    fetch(`${SERVER_URL}/api/chat/rooms`, {
+      headers: {
+        "ngrok-skip-browser-warning": "true",
+        ...(token2 ? { Authorization: `Bearer ${token2}` } : {}),
+      },
     })
       .then(r => r.json())
       .then(res => {

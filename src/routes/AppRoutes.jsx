@@ -6,6 +6,7 @@ import LoginPage from "../layout/LoginPage";
 import AdminLayout from "../layout/AdminLayout";
 import Dashboard from "../pages/Dashboard";
 import SuperAdminRoute from "./SuperAdminRoute";
+import AdminRoute from "./AdminRoute";
 import { isCurrentUserSuperAdmin } from "../utils/roles";
 const SalesTeamDashboard = lazy(() => import("../pages/SalesTeamDashboard"));
 const SalesMemberDetails = lazy(() => import("../pages/SalesMemberDetails"));
@@ -398,7 +399,7 @@ export default function AppRoutes() {
         <Route element={<ProtectedRoute />}>
           <Route path="/" element={<AdminLayout />}>
             <Route index element={<Navigate to={isCurrentUserSuperAdmin() ? "sales-team-dashboard" : "dashboard"} replace />} />
-            <Route path="role-permissions" element={<RolePermissions />} />
+            <Route path="role-permissions" element={<SuperAdminRoute><RolePermissions /></SuperAdminRoute>} />
             <Route path="dashboard" element={<Dashboard />} />
             <Route path="sales-team-dashboard" element={<SuperAdminRoute><SalesTeamDashboard /></SuperAdminRoute>} />
             <Route path="sales-team-dashboard/member/:username" element={<SuperAdminRoute><SalesMemberDetails /></SuperAdminRoute>} />
@@ -418,7 +419,7 @@ export default function AppRoutes() {
             <Route path="healthcare-sectors" element={<HealthcareSectorsManagement />} />
             <Route path="epromotion" element={<EPromotionWebManagement />} />
             <Route path="faq-manage" element={<FAQManage />} />
-            <Route path="users/add" element={<AddUser />} />
+            <Route path="users/add" element={<AdminRoute><AddUser /></AdminRoute>} />
             <Route path="my-profile" element={<MyProfile />} />
             <Route path="my-profile/:id" element={<MyProfile />} />
             <Route path="add-pdf" element={<AddPdf />} />
@@ -623,16 +624,16 @@ export default function AppRoutes() {
             <Route path="event-highlights" element={<EventHighlightsPage />} />
             <Route path="enquiry-list" element={<EnquiryList />} />
             <Route path="remainder-list" element={<Remainder />} />
-            <Route path="admin-users" element={<AdminUser />} />
-            <Route path="settings" element={<Settings />} />
+            <Route path="admin-users" element={<SuperAdminRoute><AdminUser /></SuperAdminRoute>} />
+            <Route path="settings" element={<SuperAdminRoute><Settings /></SuperAdminRoute>} />
             <Route path="sidebar-customize" element={<SidebarCustomize />} />
             <Route path="addnewclient" element={<AddNewClients />} />
             <Route path="email-logs" element={<EmailLogs />} />
             <Route path="whatsapp-logs" element={<WhatsAppLogs />} />
-            <Route path="activity-logs" element={<ActivityLogs />} />
-            <Route path="manage-roles" element={<RoleManagement />} />
-            <Route path="manage-departments" element={<DepartmentManagement />} />
-            <Route path="manage-designations" element={<DesignationManagement />} />
+            <Route path="activity-logs" element={<AdminRoute><ActivityLogs /></AdminRoute>} />
+            <Route path="manage-roles" element={<SuperAdminRoute><RoleManagement /></SuperAdminRoute>} />
+            <Route path="manage-departments" element={<SuperAdminRoute><DepartmentManagement /></SuperAdminRoute>} />
+            <Route path="manage-designations" element={<SuperAdminRoute><DesignationManagement /></SuperAdminRoute>} />
             <Route path="response-templates" element={<ResponseTemplates />} />
             <Route path="policy-manager" element={<PolicyManager />} />
             <Route path="exhibitor-hero-slider" element={<ExhibitorHeroSlider />} />
@@ -845,8 +846,8 @@ export default function AppRoutes() {
               element={<HealthCampOverview />}
             />
 
-            <Route path="ihweClientData2026/adduser" element={<AddUser />} />
-            <Route path="ihweClientData2026/userlist" element={<UserList />} />
+            <Route path="ihweClientData2026/adduser" element={<AdminRoute><AddUser /></AdminRoute>} />
+            <Route path="ihweClientData2026/userlist" element={<AdminRoute><UserList /></AdminRoute>} />
             <Route path="ihweClientData2026/AddBank" element={<AddBank />} />
             <Route path="ihweClientData2026/AddBank/:bankId" element={<BankAccountDetail />} />
             <Route
@@ -929,9 +930,9 @@ export default function AppRoutes() {
             <Route path="/secondary-product-categories" element={<SecondaryProductCategories />} />
             <Route path="/meeting-priority-level" element={<MeetingPriorityLevel />} />
             <Route path="/document-configuration" element={<DocumentConfiguration />} />
-            <Route path="/transfer-client" element={<TransferClient />} />
-            <Route path="/reassign-leads" element={<ReassignLeads />} />
-            <Route path="/ai-verification-settings" element={<AiVerificationSettings />} />
+            <Route path="/transfer-client" element={<AdminRoute><TransferClient /></AdminRoute>} />
+            <Route path="/reassign-leads" element={<AdminRoute><ReassignLeads /></AdminRoute>} />
+            <Route path="/ai-verification-settings" element={<SuperAdminRoute><AiVerificationSettings /></SuperAdminRoute>} />
             <Route path="/previous-exhibitions" element={<PreviousExhibitionList />} />
             <Route path="manage-registrations" element={<ManageRegistrations />} />
             <Route path="bsm-management" element={<AdminBSM />} />
