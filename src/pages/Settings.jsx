@@ -20,7 +20,12 @@ import {
     CreditCard,
     Banknote,
     FileText,
-    CheckCircle
+    CheckCircle,
+    History,
+    ShieldAlert,
+    Unlock,
+    Ban,
+    RefreshCw
 } from 'lucide-react';
 import api, { API_URL, SERVER_URL } from "../lib/api";
 import Swal from 'sweetalert2';
@@ -88,6 +93,18 @@ const Settings = () => {
     const [requireOtpForVisitorRegistration, setRequireOtpForVisitorRegistration] = useState(true);
     const [otpMaxAttempts, setOtpMaxAttempts] = useState(5);
 
+    // OTP Block History & Manual Block/Unblock Modal state
+    const [otpBlockModalOpen, setOtpBlockModalOpen] = useState(false);
+    const [otpBlockLoading, setOtpBlockLoading] = useState(false);
+    const [otpBlockedList, setOtpBlockedList] = useState([]);
+    const [otpActivityLogs, setOtpActivityLogs] = useState([]);
+    const [otpModalTab, setOtpModalTab] = useState('blocked');
+    const [blockTargetType, setBlockTargetType] = useState('phone');
+    const [blockTargetValue, setBlockTargetValue] = useState('');
+    const [blockDurationHours, setBlockDurationHours] = useState(1);
+    const [blockReason, setBlockReason] = useState('');
+    const [otpBlockSubmitting, setOtpBlockSubmitting] = useState(false);
+
     // Email addresses state
     const [emails, setEmails] = useState([
         { id: 1, email: 'info@tilesdesignhouse.com', isEditing: false, forTopbar: true, forContact: true }
@@ -149,6 +166,94 @@ const Settings = () => {
     useEffect(() => {
         fetchSettings();
     }, [selectedWebsite]);
+
+    const fetchOtpBlocks = async () => {
+        setOtpBlockLoading(true);
+        try {
+            const res = await api.get('/api/settings/otp-blocks');
+            if (res.data?.success && res.data?.data) {
+                setOtpBlockedList(res.data.data.blockedList || []);
+                setOtpActivityLogs(res.data.data.activityLogs || []);
+            }
+        } catch (err) {
+            console.error('Failed to fetch OTP blocks:', err);
+            Swal.fire({
+                icon: 'error',
+                title: 'Error',
+                text: 'Failed to load OTP block history.'
+            });
+        } finally {
+            setOtpBlockLoading(false);
+        }
+    };
+
+    const openOtpBlockModal = () => {
+        setOtpBlockModalOpen(true);
+        fetchOtpBlocks();
+    };
+
+    const handleManualBlock = async (e) => {
+        e.preventDefault();
+        if (!blockTargetValue.trim()) return;
+        setOtpBlockSubmitting(true);
+        try {
+            const res = await api.post('/api/settings/otp-blocks/block', {
+                target: blockTargetValue.trim(),
+                targetType: blockTargetType,
+                durationHours: blockDurationHours,
+                reason: blockReason.trim()
+            });
+            if (res.data?.success) {
+                setBlockTargetValue('');
+                setBlockReason('');
+                await fetchOtpBlocks();
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Blocked',
+                    text: res.data.message || 'Target blocked successfully.',
+                    timer: 1500,
+                    showConfirmButton: false
+                });
+            }
+        } catch (err) {
+            Swal.fire({
+                icon: 'error',
+                title: 'Block Failed',
+                text: err?.response?.data?.message || 'Failed to block target.'
+            });
+        } finally {
+            setOtpBlockSubmitting(false);
+        }
+    };
+
+    const handleUnblock = async (item) => {
+        setOtpBlockSubmitting(true);
+        try {
+            const res = await api.post('/api/settings/otp-blocks/unblock', {
+                key: item.key,
+                target: item.target,
+                targetType: item.targetType
+            });
+            if (res.data?.success) {
+                await fetchOtpBlocks();
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Unblocked',
+                    text: res.data.message || 'Target unblocked successfully.',
+                    timer: 1500,
+                    showConfirmButton: false
+                });
+            }
+        } catch (err) {
+            Swal.fire({
+                icon: 'error',
+                title: 'Unblock Failed',
+                text: err?.response?.data?.message || 'Failed to unblock target.'
+            });
+        } finally {
+            setOtpBlockSubmitting(false);
+        }
+    };
 
     const fetchSettings = async () => {
         setIsLoading(true);
@@ -1282,18 +1387,28 @@ const Settings = () => {
                             </div>
 
                             {/* Registration OTP Rate Limit Attempts */}
-                            <div className="flex items-center justify-between gap-4 p-3 bg-gray-50 rounded-lg border border-gray-100 mt-4">
-                                <div>
-                                    <h3 className="text-xs font-bold text-gray-700 uppercase tracking-wider">OTP Max Attempts (1 Hr Block)</h3>
-                                    <p className="text-[10px] text-gray-500 mt-0.5 uppercase">Block registration OTP sending for 1 hour after this many attempts per IP or phone</p>
+                            <div className="relative p-3 bg-gray-50 rounded-lg border border-gray-100 mt-4">
+                                <button
+                                    type="button"
+                                    onClick={openOtpBlockModal}
+                                    title="View blocked numbers, IPs & activity logs"
+                                    className="absolute top-2.5 right-2.5 p-1.5 text-gray-500 hover:text-[#23471d] hover:bg-green-50 rounded-md transition-colors cursor-pointer"
+                                >
+                                    <History className="w-4 h-4" />
+                                </button>
+                                <div className="flex items-center justify-between gap-4 pr-8">
+                                    <div>
+                                        <h3 className="text-xs font-bold text-gray-700 uppercase tracking-wider">OTP Max Attempts (1 Hr Block)</h3>
+                                        <p className="text-[10px] text-gray-500 mt-0.5 uppercase">Block registration OTP sending for 1 hour after this many attempts per IP or phone</p>
+                                    </div>
+                                    <input
+                                        type="number"
+                                        min="1"
+                                        value={otpMaxAttempts}
+                                        onChange={(e) => setOtpMaxAttempts(Math.max(1, parseInt(e.target.value, 10) || 1))}
+                                        className="w-20 px-3 py-1.5 text-sm font-semibold text-gray-800 bg-white border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#23471d]"
+                                    />
                                 </div>
-                                <input
-                                    type="number"
-                                    min="1"
-                                    value={otpMaxAttempts}
-                                    onChange={(e) => setOtpMaxAttempts(Math.max(1, parseInt(e.target.value, 10) || 1))}
-                                    className="w-20 px-3 py-1.5 text-sm font-semibold text-gray-800 bg-white border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#23471d]"
-                                />
                             </div>
                         </div>
                     </div>
@@ -1597,6 +1712,229 @@ const Settings = () => {
                     </div>
                 </div>
             </div>
+            {otpBlockModalOpen && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+                    <div className="bg-white rounded-xl shadow-2xl w-full max-w-3xl max-h-[85vh] flex flex-col overflow-hidden">
+                        {/* Modal Header */}
+                        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 bg-gray-50">
+                            <div className="flex items-center gap-2.5">
+                                <ShieldAlert className="w-5 h-5 text-[#23471d]" />
+                                <div>
+                                    <h3 className="text-sm font-bold text-gray-900 uppercase tracking-wider">OTP Block History & Controls</h3>
+                                    <p className="text-[11px] text-gray-500">Manage blocked mobile numbers / IPs and view block/unblock activity logs</p>
+                                </div>
+                            </div>
+                            <div className="flex items-center gap-2">
+                                <button
+                                    type="button"
+                                    onClick={fetchOtpBlocks}
+                                    disabled={otpBlockLoading}
+                                    title="Refresh"
+                                    className="p-1.5 text-gray-500 hover:text-[#23471d] hover:bg-gray-200 rounded-md transition-colors"
+                                >
+                                    <RefreshCw className={`w-4 h-4 ${otpBlockLoading ? 'animate-spin' : ''}`} />
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setOtpBlockModalOpen(false)}
+                                    className="p-1.5 text-gray-500 hover:text-gray-800 hover:bg-gray-200 rounded-md transition-colors"
+                                >
+                                    <X className="w-4 h-4" />
+                                </button>
+                            </div>
+                        </div>
+
+                        {/* Manual Block Form */}
+                        <form onSubmit={handleManualBlock} className="px-6 py-4 bg-white border-b border-gray-200">
+                            <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
+                                <div className="sm:col-span-2">
+                                    <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">Type</label>
+                                    <select
+                                        value={blockTargetType}
+                                        onChange={(e) => setBlockTargetType(e.target.value)}
+                                        className="w-full px-2.5 py-2 text-xs border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-[#23471d]"
+                                    >
+                                        <option value="phone">Phone</option>
+                                        <option value="ip">IP</option>
+                                        <option value="email">Email</option>
+                                    </select>
+                                </div>
+                                <div className="sm:col-span-4">
+                                    <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">
+                                        {blockTargetType === 'phone' ? 'Mobile Number' : blockTargetType === 'ip' ? 'IP Address' : 'Email'}
+                                    </label>
+                                    <input
+                                        type="text"
+                                        value={blockTargetValue}
+                                        onChange={(e) => setBlockTargetValue(e.target.value)}
+                                        placeholder={blockTargetType === 'phone' ? 'e.g. 9876543210' : blockTargetType === 'ip' ? 'e.g. 192.168.1.1' : 'e.g. user@example.com'}
+                                        className="w-full px-3 py-2 text-xs border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-[#23471d]"
+                                    />
+                                </div>
+                                <div className="sm:col-span-2">
+                                    <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">Duration</label>
+                                    <select
+                                        value={blockDurationHours}
+                                        onChange={(e) => setBlockDurationHours(Number(e.target.value))}
+                                        className="w-full px-2.5 py-2 text-xs border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-[#23471d]"
+                                    >
+                                        <option value={1}>1 Hour</option>
+                                        <option value={24}>24 Hours</option>
+                                        <option value={168}>7 Days</option>
+                                        <option value={8760}>1 Year</option>
+                                    </select>
+                                </div>
+                                <div className="sm:col-span-2">
+                                    <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">Reason</label>
+                                    <input
+                                        type="text"
+                                        value={blockReason}
+                                        onChange={(e) => setBlockReason(e.target.value)}
+                                        placeholder="Optional"
+                                        className="w-full px-2.5 py-2 text-xs border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-[#23471d]"
+                                    />
+                                </div>
+                                <div className="sm:col-span-2">
+                                    <button
+                                        type="submit"
+                                        disabled={otpBlockSubmitting || !blockTargetValue.trim()}
+                                        className="w-full flex items-center justify-center gap-1.5 px-3 py-2 bg-red-600 text-white text-xs font-semibold rounded-md hover:bg-red-700 disabled:opacity-50 cursor-pointer"
+                                    >
+                                        <Ban className="w-3.5 h-3.5" />
+                                        Block
+                                    </button>
+                                </div>
+                            </div>
+                        </form>
+
+                        {/* Tabs */}
+                        <div className="flex border-b border-gray-200 px-6 bg-gray-50">
+                            <button
+                                type="button"
+                                onClick={() => setOtpModalTab('blocked')}
+                                className={`px-4 py-2.5 text-xs font-bold uppercase tracking-wider border-b-2 transition-colors cursor-pointer ${
+                                    otpModalTab === 'blocked'
+                                        ? 'border-[#23471d] text-[#23471d]'
+                                        : 'border-transparent text-gray-500 hover:text-gray-700'
+                                }`}
+                            >
+                                Blocked Numbers & IPs ({otpBlockedList.length})
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setOtpModalTab('logs')}
+                                className={`px-4 py-2.5 text-xs font-bold uppercase tracking-wider border-b-2 transition-colors cursor-pointer ${
+                                    otpModalTab === 'logs'
+                                        ? 'border-[#23471d] text-[#23471d]'
+                                        : 'border-transparent text-gray-500 hover:text-gray-700'
+                                }`}
+                            >
+                                Activity Logs ({otpActivityLogs.length})
+                            </button>
+                        </div>
+
+                        {/* Modal Body */}
+                        <div className="flex-1 overflow-y-auto p-6">
+                            {otpBlockLoading ? (
+                                <div className="text-center py-10 text-xs text-gray-500">Loading...</div>
+                            ) : otpModalTab === 'blocked' ? (
+                                otpBlockedList.length === 0 ? (
+                                    <div className="text-center py-10 text-xs text-gray-500">No mobile numbers or IPs are currently blocked.</div>
+                                ) : (
+                                    <div className="overflow-x-auto">
+                                        <table className="w-full text-left border-collapse">
+                                            <thead>
+                                                <tr className="border-b border-gray-200 text-[10px] font-bold text-gray-500 uppercase">
+                                                    <th className="py-2 pr-3">Type</th>
+                                                    <th className="py-2 pr-3">Mobile No / IP</th>
+                                                    <th className="py-2 pr-3">Attempts</th>
+                                                    <th className="py-2 pr-3">Blocked Until</th>
+                                                    <th className="py-2 text-right">Action</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody className="divide-y divide-gray-100 text-xs">
+                                                {otpBlockedList.map((item) => (
+                                                    <tr key={item.key} className="hover:bg-gray-50">
+                                                        <td className="py-2.5 pr-3">
+                                                            <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
+                                                                item.targetType === 'phone'
+                                                                    ? 'bg-blue-50 text-blue-700'
+                                                                    : item.targetType === 'ip'
+                                                                    ? 'bg-purple-50 text-purple-700'
+                                                                    : 'bg-amber-50 text-amber-700'
+                                                            }`}>
+                                                                {item.targetType}
+                                                            </span>
+                                                        </td>
+                                                        <td className="py-2.5 pr-3 font-mono font-semibold text-gray-800">{item.target}</td>
+                                                        <td className="py-2.5 pr-3 text-gray-600">{item.attempts}</td>
+                                                        <td className="py-2.5 pr-3 text-gray-600">
+                                                            {item.blockedUntil ? new Date(item.blockedUntil).toLocaleString() : '-'}
+                                                        </td>
+                                                        <td className="py-2.5 text-right">
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => handleUnblock(item)}
+                                                                disabled={otpBlockSubmitting}
+                                                                className="inline-flex items-center gap-1 px-2.5 py-1 bg-green-600 text-white text-[11px] font-semibold rounded hover:bg-green-700 disabled:opacity-50 cursor-pointer"
+                                                            >
+                                                                <Unlock className="w-3 h-3" />
+                                                                Unblock
+                                                            </button>
+                                                        </td>
+                                                    </tr>
+                                                ))}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                )
+                            ) : otpActivityLogs.length === 0 ? (
+                                <div className="text-center py-10 text-xs text-gray-500">No block/unblock activity logs recorded yet.</div>
+                            ) : (
+                                <div className="overflow-x-auto">
+                                    <table className="w-full text-left border-collapse">
+                                        <thead>
+                                            <tr className="border-b border-gray-200 text-[10px] font-bold text-gray-500 uppercase">
+                                                <th className="py-2 pr-3">Time</th>
+                                                <th className="py-2 pr-3">Action</th>
+                                                <th className="py-2 pr-3">Type</th>
+                                                <th className="py-2 pr-3">Target</th>
+                                                <th className="py-2 pr-3">By</th>
+                                                <th className="py-2">Reason</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody className="divide-y divide-gray-100 text-xs">
+                                            {otpActivityLogs.map((log) => (
+                                                <tr key={log._id} className="hover:bg-gray-50">
+                                                    <td className="py-2.5 pr-3 text-gray-500 whitespace-nowrap">
+                                                        {log.createdAt ? new Date(log.createdAt).toLocaleString() : '-'}
+                                                    </td>
+                                                    <td className="py-2.5 pr-3">
+                                                        <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
+                                                            log.action === 'UNBLOCKED'
+                                                                ? 'bg-green-50 text-green-700'
+                                                                : log.action === 'MANUAL_BLOCKED'
+                                                                ? 'bg-red-50 text-red-700'
+                                                                : 'bg-orange-50 text-orange-700'
+                                                        }`}>
+                                                            {log.action.replace('_', ' ')}
+                                                        </span>
+                                                    </td>
+                                                    <td className="py-2.5 pr-3 uppercase text-[10px] font-bold text-gray-600">{log.targetType}</td>
+                                                    <td className="py-2.5 pr-3 font-mono font-semibold text-gray-800">{log.target}</td>
+                                                    <td className="py-2.5 pr-3 text-gray-700">{log.performedBy || 'System'}</td>
+                                                    <td className="py-2.5 text-gray-600">{log.reason || '-'}</td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                </div>
+            )}
+
             <style>{`
                 .map-preview-container iframe {
                     width: 100% !important;
