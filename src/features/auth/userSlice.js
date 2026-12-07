@@ -1,5 +1,4 @@
 import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
-import axios from "axios";
 import api from "../../lib/api";
 import { createActivityLogThunk } from "../activityLog/activityLogSlice";
 
@@ -20,7 +19,7 @@ export const fetchUsers = createAsyncThunk(
   "users/fetchUsers",
   async (_, { rejectWithValue }) => {
     try {
-      const response = await axios.get(`${BASE_URL}/api/users`);
+      const response = await api.get("/api/users");
       return response.data;
     } catch (err) {
       return rejectWithValue(err.response?.data?.message || err.message);
@@ -49,7 +48,7 @@ export const fetchUserById = createAsyncThunk(
   "users/fetchUserById",
   async (id, { rejectWithValue }) => {
     try {
-      const response = await axios.get(`${BASE_URL}/api/users/${id}`);
+      const response = await api.get(`/api/users/${id}`);
       return response.data;
     } catch (err) {
       return rejectWithValue(err.response?.data?.message || err.message);
@@ -62,7 +61,7 @@ export const createUser = createAsyncThunk(
   "users/createUser",
   async (userData, { dispatch, rejectWithValue }) => {
     try {
-      const response = await axios.post(`${BASE_URL}/api/users`, userData);
+      const response = await api.post("/api/users", userData);
       const { userId, userName } = getUserInfo();
 
       if (userId) {
@@ -91,7 +90,7 @@ export const updateUser = createAsyncThunk(
   "users/updateUser",
   async ({ id, updates }, { dispatch, rejectWithValue }) => {
     try {
-      const response = await axios.put(`${BASE_URL}/api/users/${id}`, updates);
+      const response = await api.put(`/api/users/${id}`, updates);
       const { userId, userName } = getUserInfo();
 
       if (userId) {
@@ -123,7 +122,7 @@ export const deleteUser = createAsyncThunk(
       const { users } = getState().users;
       const userToDelete = users.find(u => u._id === id);
 
-      await axios.delete(`${BASE_URL}/api/users/${id}`);
+      await api.delete(`/api/users/${id}`);
       const { userId, userName } = getUserInfo();
 
       if (userId) {

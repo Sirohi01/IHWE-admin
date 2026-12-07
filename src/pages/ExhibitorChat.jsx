@@ -130,7 +130,8 @@ export default function ExhibitorChat() {
     };
 
     useEffect(() => {
-        const s = io(SERVER_URL, { transports: ["websocket", "polling"] });
+        const token = localStorage.getItem("adminToken") || sessionStorage.getItem("adminToken") || "";
+        const s = io(SERVER_URL, { auth: { token }, transports: ["websocket", "polling"] });
         s.on("connect", () => s.emit("join_admin", { adminId, adminName }));
 
         s.on("receive_message", (msg) => {

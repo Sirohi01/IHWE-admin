@@ -233,7 +233,11 @@ const AddCrmWhatsappMessage = () => {
   };
 
   const getPreviewContent = (text) => {
-    let previewHtml = text;
+    let previewHtml = String(text || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
     previewHtml = previewHtml.replace(/\*(.*?)\*/g, "<strong>$1</strong>");
     previewHtml = previewHtml.replace(/_(.*?)_/g, "<em>$1</em>");
     previewHtml = previewHtml.replace(/\n/g, "<br />");

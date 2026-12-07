@@ -4,6 +4,7 @@ import api from "../lib/api";
 import { Plus, Trash2, Edit, FileText, Info } from 'lucide-react';
 import PageHeader from '../components/PageHeader';
 import Table from '../components/table/Table';
+import { sanitizeHtml } from '../utils/sanitizeHtml';
 
 const NativeEditor = ({ value, onChange }) => {
     const handleCommand = (e, cmd, arg = null) => {
@@ -27,7 +28,7 @@ const NativeEditor = ({ value, onChange }) => {
             <div 
                 className="p-4 outline-none min-h-[200px] text-sm text-slate-700 [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:list-decimal [&_ol]:pl-6 [&_li]:mb-1 [&_h2]:text-xl [&_h2]:font-bold [&_h2]:my-3 [&_p]:my-2" 
                 contentEditable 
-                dangerouslySetInnerHTML={{__html: value}}
+                dangerouslySetInnerHTML={{__html: sanitizeHtml(value)}}
                 onBlur={(e) => onChange(e.currentTarget.innerHTML)} 
             />
         </div>

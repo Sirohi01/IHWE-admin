@@ -6,6 +6,7 @@ import Pagination from "../components/Pagination";
 import Table from '../components/table/Table';
 import PageHeader from '../components/PageHeader';
 import RichTextEditor from '../components/RichTextEditor';
+import { sanitizeHtml } from '../utils/sanitizeHtml';
 
 
 // Timer Component
@@ -481,7 +482,7 @@ const HeroSlider = () => {
       render: (row) => (
         <div
           className="font-medium text-gray-900 max-w-[250px] line-clamp-2 [&_*]:!text-sm [&_*]:!font-medium [&_*]:!leading-tight [&_*]:!m-0 [&_*]:!p-0"
-          dangerouslySetInnerHTML={{ __html: row.title }}
+          dangerouslySetInnerHTML={{ __html: sanitizeHtml(row.title) }}
         />
       )
     },

@@ -3,6 +3,15 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Link } from "react-router-dom";
 import { Sparkles, ArrowRight } from "lucide-react";
 import { heroApi, SERVER_URL, FRONTEND_URL } from "../lib/api";
+import { sanitizeHtml } from "../utils/sanitizeHtml";
+
+const resolveButtonHref = (rawUrl) => {
+  const url = String(rawUrl || "").trim();
+  if (!url) return `${FRONTEND_URL}/`;
+  if (/^https?:\/\//i.test(url)) return url;
+  if (url.startsWith("/") && !url.startsWith("//")) return `${FRONTEND_URL}${url}`;
+  return `${FRONTEND_URL}/`;
+};
 
 const HeroCarousel = () => {
   const [slides, setSlides] = useState([]);
@@ -151,7 +160,7 @@ const HeroCarousel = () => {
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.3, duration: 0.9 }}
               className="font-bold leading-[1.05] tracking-tight text-white uppercase text-3xl md:text-4xl lg:text-5xl mb-6"
-              dangerouslySetInnerHTML={{ __html: slides[current].title }}
+              dangerouslySetInnerHTML={{ __html: sanitizeHtml(slides[current].title) }}
             />
 
             <motion.div
@@ -159,7 +168,7 @@ const HeroCarousel = () => {
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.4, duration: 0.9 }}
               className="font-light mb-10 max-w-2xl text-white/85 leading-relaxed tracking-wide text-base"
-              dangerouslySetInnerHTML={{ __html: slides[current].description }}
+              dangerouslySetInnerHTML={{ __html: sanitizeHtml(slides[current].description) }}
             />
 
             <motion.div
@@ -170,7 +179,7 @@ const HeroCarousel = () => {
             >
               {slides[current].button1Name && (
                 <a
-                  href={slides[current].button1Url?.startsWith('http') ? slides[current].button1Url : `${FRONTEND_URL}${slides[current].button1Url || '/'}`}
+                  href={resolveButtonHref(slides[current].button1Url)}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="group relative overflow-hidden rounded-xl px-6 py-2.5 bg-[#d26019] text-white hover:bg-[#23471d] transition-all duration-500 uppercase tracking-[0.15em] text-[9px] font-bold border-2 border-white shadow-[0_8px_20px_rgba(210,96,25,0.2)] flex items-center gap-2"
@@ -185,7 +194,7 @@ const HeroCarousel = () => {
 
               {slides[current].button3Name && (
                 <a
-                  href={slides[current].button3Url?.startsWith('http') ? slides[current].button3Url : `${FRONTEND_URL}${slides[current].button3Url || '/'}`}
+                  href={resolveButtonHref(slides[current].button3Url)}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="group relative overflow-hidden rounded-xl px-6 py-2.5 bg-[#134698] text-white hover:bg-black transition-all duration-500 uppercase tracking-[0.15em] text-[9px] font-bold border-2 border-white shadow-[0_8px_20px_rgba(19,70,152,0.2)] flex items-center gap-2"

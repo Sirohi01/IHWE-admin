@@ -345,7 +345,10 @@ export default function Navbar({ sidebarMenu, sidebarOpen, mobileMenuOpen, setMo
         if (res.success) setChatUnread(res.data.reduce((s, r) => s + (r.unreadAdmin || 0), 0));
       }).catch(() => { });
 
-    const s = io(SERVER_URL, { transports: ["websocket", "polling"] });
+    const s = io(SERVER_URL, {
+      auth: { token: token2 },
+      transports: ["websocket", "polling"],
+    });
     s.on("connect", () => s.emit("join_admin", { adminId, adminName: adminName2 }));
     s.on("room_updated", (data) => {
       console.log("Navbar received room_updated!", data);

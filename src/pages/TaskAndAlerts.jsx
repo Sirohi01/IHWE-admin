@@ -194,7 +194,8 @@ const TaskAndAlerts = () => {
         // Setup real-time updates
         const adminId = adminInfo2._id || adminInfo2.id || "admin";
 
-        const s = io(SERVER_URL, { transports: ["websocket", "polling"] });
+        const token = localStorage.getItem("adminToken") || sessionStorage.getItem("adminToken") || "";
+        const s = io(SERVER_URL, { auth: { token }, transports: ["websocket", "polling"] });
         s.on("connect", () => s.emit("join_admin", { adminId, adminName: adminName2 }));
         
         s.on("accessory_order_placed", (data) => {

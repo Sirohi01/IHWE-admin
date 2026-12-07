@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { escapeHtml, isSafeUrl } from "../utils/sanitizeHtml";
 import { toast } from "react-toastify";
 import {
   X,
@@ -271,9 +272,9 @@ const PaymentDetailsCard = ({ bank, docLabel, clientName, amount, onClose, loadi
       rows.push(["Payment Link", bank.paymentGatewayLink]);
     }
     const rowsHtml = rows
-      .map(([label, value]) => `<tr><td class="label">${label}</td><td class="value">${value || "—"}</td></tr>`)
+      .map(([label, value]) => `<tr><td class="label">${escapeHtml(label)}</td><td class="value">${escapeHtml(value || "—")}</td></tr>`)
       .join("");
-    const showQr = sections.upi && bank.upiEnabled && qrUrl;
+    const showQr = sections.upi && bank.upiEnabled && isSafeUrl(qrUrl);
 
     win.document.write(`
       <html>
@@ -291,10 +292,10 @@ const PaymentDetailsCard = ({ bank, docLabel, clientName, amount, onClose, loadi
           </style>
         </head>
         <body>
-          <h2>${bank.accountname || bank.accountDisplayName || "Payment Details"}</h2>
-          <p class="sub">${bank.applicableEventName ? `${bank.applicableEventName} – Official Collection Account` : ""}</p>
+          <h2>${escapeHtml(bank.accountname || bank.accountDisplayName || "Payment Details")}</h2>
+          <p class="sub">${bank.applicableEventName ? `${escapeHtml(bank.applicableEventName)} – Official Collection Account` : ""}</p>
           <table>${rowsHtml}</table>
-          ${showQr ? `<img src="${qrUrl}" alt="UPI QR" />` : ""}
+          ${showQr ? `<img src="${escapeHtml(qrUrl)}" alt="UPI QR" />` : ""}
         </body>
       </html>
     `);

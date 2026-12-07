@@ -1,5 +1,6 @@
 import React, { useRef, useEffect, useState, useCallback } from 'react';
 import { Link as LinkIcon, Type } from 'lucide-react';
+import { sanitizeHtml } from '../utils/sanitizeHtml';
 
 const RichTextEditor = ({ value, onChange, placeholder, minHeight = "300px", isCodeEditor = false, showColorPicker = true, fontSize }) => {
     const editorRef = useRef(null);
@@ -20,8 +21,9 @@ const RichTextEditor = ({ value, onChange, placeholder, minHeight = "300px", isC
 
     // Sync from parent to editor (initial load or external updates)
     useEffect(() => {
-        if (editorRef.current && editorRef.current.innerHTML !== value) {
-            editorRef.current.innerHTML = value || "";
+        const clean = sanitizeHtml(value || "");
+        if (editorRef.current && editorRef.current.innerHTML !== clean) {
+            editorRef.current.innerHTML = clean;
         }
     }, [value]);
 

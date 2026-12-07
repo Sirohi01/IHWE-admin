@@ -34,7 +34,8 @@ export default function NextActionPanel() {
       }).catch(err => console.error("Error fetching rooms in widget:", err));
 
     // 2. Setup Socket.IO listener for real-time unread alerts
-    const s = io(SERVER_URL, { transports: ["websocket", "polling"] });
+    const token = localStorage.getItem("adminToken") || sessionStorage.getItem("adminToken") || "";
+    const s = io(SERVER_URL, { auth: { token }, transports: ["websocket", "polling"] });
     s.on("connect", () => s.emit("join_admin", { adminId, adminName }));
 
     s.on("receive_message", (msg) => {

@@ -3,6 +3,7 @@ import { Save, FileText, Globe, Pencil } from 'lucide-react';
 import Swal from 'sweetalert2';
 import api from "../lib/api";
 import PageHeader from '../components/PageHeader';
+import { sanitizeHtml } from '../utils/sanitizeHtml';
 
 const NativeEditor = ({ value, onChange }) => {
     const handleCommand = (e, cmd, arg = null) => {
@@ -30,7 +31,7 @@ const NativeEditor = ({ value, onChange }) => {
             <div
                 className="p-4 outline-none min-h-[400px] text-xs text-gray-700 leading-relaxed [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:list-decimal [&_ol]:pl-6 bg-gray-50/50"
                 contentEditable
-                dangerouslySetInnerHTML={{ __html: value }}
+                dangerouslySetInnerHTML={{ __html: sanitizeHtml(value) }}
                 onBlur={(e) => onChange(e.currentTarget.innerHTML)}
                 placeholder="Enter policy content here..."
             />

@@ -7,6 +7,7 @@ import Pagination from "../../components/Pagination";
 import Swal from "sweetalert2";
 import api, { API_URL, SERVER_URL } from "../../lib/api";
 import PageHeader from "../../components/PageHeader";
+import { sanitizeHtml } from "../../utils/sanitizeHtml";
 
 
 const BlogsList = () => {
@@ -386,7 +387,7 @@ const BlogsList = () => {
                 </h3>
                 <div
                   className="prose prose-lg max-w-none text-gray-700 leading-relaxed"
-                  dangerouslySetInnerHTML={{ __html: selectedBlog.content }}
+                  dangerouslySetInnerHTML={{ __html: sanitizeHtml(selectedBlog.content) }}
                 />
               </div>
 
